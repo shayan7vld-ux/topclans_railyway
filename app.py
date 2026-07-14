@@ -2,6 +2,7 @@ import streamlit as st
 import requests
 import time
 import datetime
+import os
 import csv
 import io
 import json
@@ -16,11 +17,11 @@ from oauth2client.service_account import ServiceAccountCredentials
 
 st.set_page_config(page_title="TopReqClans Global", layout="wide", initial_sidebar_state="collapsed")
 
-# ---------- API KEY (از Secrets) ----------
+# ---------- API KEY (از متغیر محیطی) ----------
 try:
-    API_KEY = st.secrets["COC_API_KEY"]
+    API_KEY = os.environ["COC_API_KEY"]
 except KeyError:
-    st.error("❌ COC_API_KEY is not set in Streamlit Secrets. Please add it.")
+    st.error("❌ COC_API_KEY is not set in environment variables.")
     st.stop()
 
 headers = {"Authorization": f"Bearer {API_KEY}"}
@@ -240,10 +241,12 @@ ITEMS_PER_PAGE = 50
 SHEETS_READ_INTERVAL = 600
 SHEETS_WRITE_INTERVAL = 300
 
+# ---------- Google Sheets Client (از متغیرهای محیطی) ----------
 @st.cache_resource
 def get_gsheet_client():
     try:
-        creds_dict = st.secrets["gcp_service_account"]
+        creds_json = os.environ["GCP_SERVICE_ACCOUNT"]
+        creds_dict = json.loads(creds_json)
         creds = ServiceAccountCredentials.from_json_keyfile_dict(
             creds_dict,
             ['https://spreadsheets.google.com/feeds', 'https://www.googleapis.com/auth/drive']
@@ -259,7 +262,7 @@ def get_spreadsheet():
     if client is None:
         return None
     try:
-        sheet_id = st.secrets.get("SPREADSHEET_ID", "1_OOYWwm9HQvgv4Q4fIiE4CtEGKHHUjGPxLH6Qb5tnTE")
+        sheet_id = os.environ.get("SPREADSHEET_ID", "1Kbdvs8WoK_Q51MUMkLEau36nLJr-hyCtLpgGFxp5z-U")
         return client.open_by_key(sheet_id)
     except Exception as e:
         st.error(f"Cannot open spreadsheet: {e}")
@@ -797,7 +800,6 @@ def show_pagination(total_pages, page, total, page_key):
 
 # ---------- Sidebar ----------
 with st.sidebar:
-    # دکمه About (حفظ شده برای نمایش اطلاعات)
     if st.button(t("about_btn"), use_container_width=True):
         st.session_state.show_about = not st.session_state.show_about
         st.rerun()
@@ -837,7 +839,6 @@ with st.sidebar:
     st.header(t("search"))
     search_query = st.text_input(t("search_placeholder"))
 
-    # پنل ادمین (همیشه در دسترس، بدون مخفی‌سازی)
     if st.session_state.admin_authenticated:
         st.markdown("---")
         st.header(t("admin_panel"))
@@ -925,7 +926,6 @@ with st.sidebar:
             except:
                 st.error("Invalid daily stats file.")
     else:
-        # فرم ورود همیشه نمایش داده می‌شود
         st.markdown("---")
         st.header(t("admin_panel"))
         username = st.text_input(t("username"))
